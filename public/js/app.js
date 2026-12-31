@@ -80,6 +80,28 @@ async function browse(type,p){
    +`<section class="actions">${page>1?`<a class="btn ghost" href="${url(page-1)}">السابق</a>`:""}<span>صفحة ${page} من ${pages||1}</span>${page<pages?`<a class="btn ghost" href="${url(page+1)}">التالي</a>`:""}</section>`;
 }
 
+// المصادر المرخّصة فقط: تُضاف يدوياً في public/sources.json
+async function stage(type,id,name){
+  let s; try{s=(await (await fetch("sources.json",{cache:"no-store"})).json())[`${type}/${id}`]}catch{}
+  let screen="";
+  if(s?.license&&s.url){
+    if(s.type==="youtube") screen=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(s.url)}" title="${esc(name)}" allowfullscreen></iframe>`;
+    else if(s.type==="video") screen=`<video controls playsinline preload="metadata" src="${esc(s.url)}"></video>`;
+  }
+  return `<section class="stage"><h2>المشاهدة</h2>${screen?screen+`<p class="note">الترخيص: ${esc(s.license)}</p><p class="note" id="verror" hidden>تعذّر تشغيل الفيديو. حاول لاحقاً.</p>`:`<div class="screen"><strong>لا يتوفر مصدر مشاهدة داخل لَيْلَة</strong><span>لا نملك نسخة مرخّصة من هذا العمل حالياً.</span></div>`}</section>`;
+}
+let offers={};
+function providers(code){
+  const o=offers[code]||{}, kinds={flatrate:"بالاشتراك",free:"مجاناً",ads:"مجاناً مع إعلانات",rent:"للإيجار",buy:"للشراء"};
+  const rows=Object.entries(kinds).filter(([k])=>o[k]).map(([k,l])=>`<p>${l}: ${o[k].map(p=>esc(p.provider_name)).join("، ")}</p>`).join("");
+  return rows?rows+(o.link?`<p><a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">خيارات المشاهدة</a></p>`:""):`<p class="note">لا توجد منصات مسجّلة لهذه الدولة.</p>`;
+}
+function where(d){
+  offers=d["watch/providers"]?.results||{};
+  const codes=Object.keys(offers); if(!codes.length) return note("أين تشاهده رسمياً","لا توجد معلومات عن منصات تعرضه.");
+  const mine=codes.includes("JO")?"JO":codes[0];
+  return `<section><h2>أين تشاهده رسمياً</h2><select id="region" aria-label="الدولة">${codes.map(c=>opt(c,country(c),mine)).join("")}</select><div id="providers">${providers(mine)}</div><p class="note">بيانات المنصات من JustWatch.</p></section>`;
+}
 async function title(type,id){
   const d=await api(`/${type}/${+id}`), t=item(d,type), k=trailer(d);
   const saved=favs().some(f=>f.id===t.id&&f.type===type);
@@ -92,6 +114,7 @@ async function title(type,id){
     render()};
   const bg=d.backdrop_path?` style="background:linear-gradient(0deg,var(--bg),transparent),url('${img(d.backdrop_path,"w1280")}') center/cover"`:"";
   return `<div class="hero"${bg}><h1>${esc(t.name)}</h1><p>${esc(t.year)}، التقييم ${t.rating}${length?"، "+length:""}</p><p>${esc((d.genres||[]).map(x=>x.name).join("، "))}<br>${esc((d.origin_country||[]).map(c=>country(c)).join("، "))}</p><button class="btn" id="fav">${saved?"إزالة من المفضلة":"أضف إلى المفضلة"}</button></div>`
+   +await stage(type,t.id,t.name)+where(d)
    +note("القصة",esc(d.overview||"لا يوجد وصف."))
    +section(type==="movie"?"الإخراج":"صنّاع العمل",people(makers||[]))
    +section("التمثيل",people(d.credits?.cast.slice(0,12)||[]))
@@ -133,6 +156,8 @@ function apply(){
   location.hash=`#/browse/${type}?${p}`;
 }
 app.addEventListener("change",e=>{if(e.target.matches("#filters select,#filters [name=y]")) apply()});
+app.addEventListener("change",e=>{if(e.target.id==="region") document.getElementById("providers").innerHTML=providers(e.target.value)});
+app.addEventListener("error",e=>{if(e.target.tagName==="VIDEO") document.getElementById("verror").hidden=false},true);
 app.addEventListener("click",e=>{if(e.target.id==="apply") apply()});
 app.addEventListener("input",e=>{if(e.target.id==="find") document.querySelectorAll("#countries label").forEach(l=>l.hidden=!l.textContent.includes(e.target.value.trim()))});
 search.addEventListener("input",()=>{

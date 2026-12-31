@@ -2,7 +2,7 @@
 const http=require("http"), fs=require("fs"), path=require("path");
 const KEY=process.env.TMDB_API_KEY, BASE=process.env.TMDB_BASE||"https://api.themoviedb.org/3";
 const ROOT=path.join(__dirname,"public");
-const TYPES={".html":"text/html",".css":"text/css",".js":"text/javascript",".svg":"image/svg+xml"};
+const TYPES={".html":"text/html",".css":"text/css",".js":"text/javascript",".json":"application/json",".mp4":"video/mp4",".webm":"video/webm",".svg":"image/svg+xml"};
 const ALLOWED=/^\/(movie|tv)\/(popular|top_rated|now_playing|on_the_air|\d+(\/recommendations)?)$|^\/(discover|search|genre)\/(movie|tv)(\/list)?$|^\/search\/(multi|person)$|^\/person\/\d+$|^\/configuration\/(countries|languages)$/;
 const json=(res,code,body)=>{res.writeHead(code,{"Content-Type":"application/json; charset=utf-8"});res.end(body)};
 http.createServer(async(req,res)=>{
@@ -15,7 +15,7 @@ http.createServer(async(req,res)=>{
     for(const k of ["query","page","sort_by","with_genres","with_origin_country","with_original_language","primary_release_year","first_air_date_year","vote_average.gte","vote_count.gte"]) if(url.searchParams.has(k)) q.set(k,url.searchParams.get(k));
     q.set("api_key",KEY); q.set("language","ar"); q.set("include_adult","false");
     const isTitle=/^\/(movie|tv)\/\d+$/.test(p);
-    if(isTitle){q.set("append_to_response","credits,videos");q.set("include_video_language","ar,en,null")}
+    if(isTitle){q.set("append_to_response","credits,videos,watch/providers");q.set("include_video_language","ar,en,null")}
     if(p.startsWith("/person/")) q.set("append_to_response","combined_credits")
     try{
       const get=async()=>{const r=await fetch(`${BASE}${p}?${q}`,{signal:AbortSignal.timeout(8000)});return [r.status,await r.json()]};
