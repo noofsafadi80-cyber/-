@@ -1,0 +1,7 @@
+/* المكان المركزي للألوان والخطوط: غيّر هنا فقط */
+:root{
+  --bg:#08060f; --surface:#15102a; --primary:#7c3aed; --light:#c4a7ff; --blue:#6ea8ff;
+  --text:#f3efff; --muted:#a49cbd;
+  --font-title:'Readex Pro',system-ui,sans-serif;
+  --font-body:'Readex Pro',system-ui,sans-serif;
+}
