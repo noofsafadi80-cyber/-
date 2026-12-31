@@ -81,16 +81,33 @@ async function browse(type,p){
 }
 
 // المصادر المرخّصة فقط: تُضاف يدوياً في public/sources.json
+
+let offers={}; 
 async function stage(type,id,name){
-  let s; try{s=(await (await fetch("sources.json",{cache:"no-store"})).json())[`${type}/${id}`]}catch{}
+  let s;
+  try {
+    s=(await (await fetch("sources.json",{cache:"no-store"})).json())[`${type}/${id}`];
+  } catch {}
+
   let screen="";
-  if(s?.license&&s.url){
-    if(s.type==="youtube") screen=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(s.url)}" title="${esc(name)}" allowfullscreen></iframe>`;
-    else if(s.type==="video") screen=`<video controls playsinline preload="metadata" src="${esc(s.url)}"></video>`;
+
+  if(s?.license && s?.url){
+    if(s.type==="youtube"){
+      screen=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(s.url)}" title="${esc(name)}" allowfullscreen></iframe>`;
+    } else if(s.type==="video"){
+      screen=`<video controls playsinline preload="metadata" src="${esc(s.url)}"></video>`;
+    }
   }
-  return `<section class="stage"><h2>المشاهدة</h2>${screen?screen+`<p class="note">الترخيص: ${esc(s.license)}</p><p class="note" id="verror" hidden>تعذّر تشغيل الفيديو. حاول لاحقاً.</p>`:`<div class="screen"><strong>لا يتوفر مصدر مشاهدة داخل لَيْلَة</strong><span>لا نملك نسخة مرخّصة من هذا العمل حالياً.</span></div>`}</section>`;
+
+  return `<section class="stage">
+    <h2>مشاهدة ${esc(name)}</h2>
+    ${screen || `<div class="screen">
+      <strong>لا يتوفر بث مباشر حالياً</strong>
+      <p>يمكنك البحث عن خيارات المشاهدة الرسمية.</p>
+      <a class="btn" href="https://www.themoviedb.org/${type}/${id}/watch" target="_blank" rel="noopener">خيارات المشاهدة ▶</a>
+    </div>`}
+  </section>`;
 }
-let offers={};
 function providers(code){
   const o=offers[code]||{}, kinds={flatrate:"بالاشتراك",free:"مجاناً",ads:"مجاناً مع إعلانات",rent:"للإيجار",buy:"للشراء"};
   const rows=Object.entries(kinds).filter(([k])=>o[k]).map(([k,l])=>`<p>${l}: ${o[k].map(p=>esc(p.provider_name)).join("، ")}</p>`).join("");
