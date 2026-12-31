@@ -83,30 +83,38 @@ async function browse(type,p){
 // المصادر المرخّصة فقط: تُضاف يدوياً في public/sources.json
 
 let offers={}; 
+
 async function stage(type,id,name){
-  let s;
-  try {
-    s=(await (await fetch("sources.json",{cache:"no-store"})).json())[`${type}/${id}`];
-  } catch {}
+  const d = await api(`/${type}/${id}/watch/providers`);
+  const results = d.results || {};
+  const region = results.JO || results.US;
+  const free = [
+    ...(region?.free || []),
+    ...(region?.ads || [])
+  ];
 
-  let screen="";
-
-  if(s?.license && s?.url){
-    if(s.type==="youtube"){
-      screen=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(s.url)}" title="${esc(name)}" allowfullscreen></iframe>`;
-    } else if(s.type==="video"){
-      screen=`<video controls playsinline preload="metadata" src="${esc(s.url)}"></video>`;
-    }
-  }
+  const unique = [...new Map(
+    free.map(p => [p.provider_id,p])
+  ).values()];
 
   return `<section class="stage">
     <h2>مشاهدة ${esc(name)}</h2>
-    ${screen || `<div class="screen">
-      <strong>لا يتوفر بث مباشر حالياً</strong>
-      <p>يمكنك البحث عن خيارات المشاهدة الرسمية.</p>
-      <a class="btn" href="https://www.themoviedb.org/${type}/${id}/watch" target="_blank" rel="noopener">خيارات المشاهدة ▶</a>
-    </div>`}
+    ${unique.length ? `
+      <div class="screen">
+        <strong>منصات المشاهدة المجانية</strong>
+        <p>${unique.map(p=>esc(p.provider_name)).join("، ")}</p>
+        <p>تحققي من توفر المشاهدة المجانية في بلدك.</p>
+      </div>
+    ` : `
+      <div class="screen">
+        <strong>لا توجد منصة مجانية مسجلة حالياً.</strong>
+        <p>تحققي من خيارات المشاهدة الرسمية.</p>
+        <a class="btn" href="https://www.themoviedb.org/${type}/${id}/watch" target="_blank" rel="noopener">خيارات المشاهدة ▶</a>
+      </div>
+    `}
   </section>`;
+}
+
 }
 function providers(code){
   const o=offers[code]||{}, kinds={flatrate:"بالاشتراك",free:"مجاناً",ads:"مجاناً مع إعلانات",rent:"للإيجار",buy:"للشراء"};
